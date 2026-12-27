@@ -64,6 +64,8 @@ export interface AppState {
   history: HistoryItem[];
   /** Libros del bloqueo de autoayuda/negocios que el usuario decidió rescatar */
   rescuedIds: string[];
+  /** Libros añadidos manualmente por el usuario como lectura actual */
+  customBooks?: Book[];
   updatedAt: string;
 }
 

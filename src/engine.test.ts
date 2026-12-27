@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppState, Book } from './types';
 import {
   clampPage, drawInitialPair, eligibleStarters, estimateRemaining, estimateTotal, findSequel,
-  formatDuration, formatScore, pickNextFor, promoteAndDraw, qualityWeight, replaceNext, weightedPick,
+  formatDuration, formatScore, pickNextFor, promoteAndDraw, qualityWeight, replaceNext, setCurrentBook, weightedPick,
 } from './engine';
 import { DEFAULT_STATE } from './storage';
 
@@ -203,6 +203,73 @@ describe('siempre dos libros', () => {
       expect(next).not.toBeNull();
       expect(next!.family).toBe('no_ficcion');
     }
+  });
+});
+
+describe('elegir libro actual manualmente (libro 1)', () => {
+  it('permite empezar desde cero con un libro concreto del catálogo y elige el libro 2', () => {
+    const chosen = catalog.find((b) => b.id === 'c')!;
+    const res = setCurrentBook(catalog, { ...DEFAULT_STATE, started: false }, chosen, { rng: seeded(5) })!;
+    expect(res).not.toBeNull();
+    expect(res.state.started).toBe(true);
+    expect(res.state.current?.bookId).toBe('c');
+    expect(res.state.current?.page).toBe(0);
+    expect(res.next.id).not.toBe('c');
+    expect(res.state.next?.bookId).toBe(res.next.id);
+    expect(res.nextChanged).toBe(true);
+    expect(res.state.history).toHaveLength(0);
+  });
+
+  it('cambia el libro 1 sin registrar el anterior como abandonado y mantiene el libro 2 si es distinto', () => {
+    const state = baseState({
+      current: { bookId: 'a', page: 45, startedAt: '2026-01-01T00:00:00.000Z' },
+      next: { bookId: 'b', status: 'conseguido', addedAt: '2026-01-01T00:00:00.000Z' },
+    });
+    const chosen = catalog.find((b) => b.id === 'c')!;
+    const res = setCurrentBook(catalog, state, chosen, { initialPage: 30, rng: seeded(2) })!;
+    expect(res.state.current).toMatchObject({ bookId: 'c', page: 30 });
+    expect(res.state.next).toEqual(state.next);
+    expect(res.nextChanged).toBe(false);
+    expect(res.state.history).toHaveLength(0);
+  });
+
+  it('si se elige como libro 1 el mismo que estaba en libro 2, sortea un nuevo libro 2 distinto', () => {
+    const state = baseState({
+      current: { bookId: 'a', page: 10, startedAt: '' },
+      next: { bookId: 'b', status: 'buscando', addedAt: '' },
+    });
+    const chosen = catalog.find((b) => b.id === 'b')!;
+    const res = setCurrentBook(catalog, state, chosen, { rng: seeded(7) })!;
+    expect(res.state.current?.bookId).toBe('b');
+    expect(res.next.id).not.toBe('b');
+    expect(res.state.next?.bookId).toBe(res.next.id);
+    expect(res.nextChanged).toBe(true);
+  });
+
+  it('si se elige la 1.ª parte de una bilogía como libro 1, asigna la 2.ª parte como libro 2', () => {
+    const state = baseState({
+      current: { bookId: 'a', page: 0, startedAt: '' },
+      next: { bookId: 'b', status: 'buscando', addedAt: '' },
+    });
+    const d1 = catalog.find((b) => b.id === 'd1')!;
+    const res = setCurrentBook(catalog, state, d1, { rng: seeded(1) })!;
+    expect(res.state.current?.bookId).toBe('d1');
+    expect(res.next.id).toBe('d2');
+    expect(res.nextChanged).toBe(true);
+  });
+
+  it('soporta añadir un libro manual fuera del catálogo y terminarlo después normalmente', () => {
+    const custom = book('custom-estudio', { title: 'Mi libro manual', authors: ['Autora M'], pages: 210 });
+    const setRes = setCurrentBook(catalog, { ...DEFAULT_STATE, started: false }, custom, { initialPage: 50, rng: seeded(9) })!;
+    expect(setRes.state.current).toMatchObject({ bookId: 'custom-estudio', page: 50 });
+    expect(setRes.state.customBooks).toHaveLength(1);
+    expect(setRes.state.next?.bookId).toBe(setRes.next.id);
+
+    const finRes = promoteAndDraw(catalog, setRes.state, { outcome: 'finished', rating: 8 })!;
+    expect(finRes).not.toBeNull();
+    expect(finRes.state.history[0]).toMatchObject({ bookId: 'custom-estudio', title: 'Mi libro manual', outcome: 'finished', rating: 8 });
+    expect(finRes.state.current?.bookId).toBe(setRes.next.id);
+    expect(finRes.newNext).not.toBeNull();
   });
 });
 

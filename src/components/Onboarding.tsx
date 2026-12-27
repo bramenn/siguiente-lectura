@@ -1,11 +1,12 @@
 import type { Mode } from '../types';
-import { IconArrowRight, IconBook, IconCheck, IconNext, IconSparkles } from './Icons';
+import { IconArrowRight, IconBook, IconCheck, IconNext, IconSearch, IconSparkles } from './Icons';
 
 interface Props {
   mode: Mode;
   catalogCount: number;
   onModeChange: (m: Mode) => void;
   onStart: () => void;
+  onChooseCurrent: () => void;
 }
 
 const RULES = [
@@ -16,7 +17,7 @@ const RULES = [
   'Sin autoayuda, negocios ni libros técnicos o de texto. Los vetados puedes rescatarlos.',
 ];
 
-export function Onboarding({ mode, catalogCount, onModeChange, onStart }: Props) {
+export function Onboarding({ mode, catalogCount, onModeChange, onStart, onChooseCurrent }: Props) {
   return (
     <div className="onboarding">
       <div className="onboarding__hero">
@@ -105,6 +106,10 @@ export function Onboarding({ mode, catalogCount, onModeChange, onStart }: Props)
         <IconBook size={20} />
         <span>Elegir mis dos primeros libros</span>
         <IconArrowRight size={18} />
+      </button>
+      <button className="btn btn--outline btn--block onboarding__choose-btn" onClick={onChooseCurrent}>
+        <IconSearch size={17} />
+        <span>Ya estoy leyendo un libro</span>
       </button>
       <p className="onboarding__foot">
         {catalogCount} libros en español, curados y sin conexión. Datos y sinopsis: Open Library.

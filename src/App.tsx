@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import catalogData from './data/catalog.json';
 import type { AppState, Book, HistoryItem, Mode, Tab } from './types';
 import {
-  clampPage, drawInitialPair, promoteAndDraw, replaceNext,
+  clampPage, drawInitialPair, promoteAndDraw, replaceNext, setCurrentBook,
 } from './engine';
 import { DEFAULT_STATE, clearState, loadState, saveState } from './storage';
 import { Onboarding } from './components/Onboarding';
@@ -10,6 +10,7 @@ import { HomeView } from './components/HomeView';
 import { HistoryView } from './components/HistoryView';
 import { SettingsView } from './components/SettingsView';
 import { DetailSheet } from './components/DetailSheet';
+import { BookPicker } from './components/BookPicker';
 import { Modal } from './components/Modal';
 import {
   IconBook, IconChevronRight, IconClock, IconSliders, IconSparkles, IconStar, IconTrash,
@@ -32,6 +33,7 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
   const [tab, setTab] = useState<Tab>('hoy');
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishRating, setFinishRating] = useState<number | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
@@ -54,9 +56,17 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3800);
   }, []);
 
-  const currentBook = state.current ? byId.get(state.current.bookId) ?? null : null;
-  const nextBook = state.next ? byId.get(state.next.bookId) ?? null : null;
-  const detailBook = detailId ? byId.get(detailId) ?? null : null;
+  const bookMap = useMemo(() => {
+    const map = new Map(byId);
+    for (const b of state.customBooks ?? []) map.set(b.id, b);
+    return map;
+  }, [state.customBooks]);
+
+  const historyIds = useMemo(() => new Set(state.history.map((h) => h.bookId)), [state.history]);
+
+  const currentBook = state.current ? bookMap.get(state.current.bookId) ?? null : null;
+  const nextBook = state.next ? bookMap.get(state.next.bookId) ?? null : null;
+  const detailBook = detailId ? bookMap.get(detailId) ?? null : null;
 
   // ---------------------------------------------------------------- acciones
 
@@ -80,11 +90,27 @@ export default function App() {
   const updatePage = (page: number) => {
     setState((prev) => {
       if (!prev.current) return prev;
-      const book = byId.get(prev.current.bookId);
+      const book = byId.get(prev.current.bookId) ?? prev.customBooks?.find((b) => b.id === prev.current!.bookId);
       const clamped = clampPage(page, book?.pages ?? null);
       if (clamped === prev.current.page) return prev;
       return { ...prev, current: { ...prev.current, page: clamped }, updatedAt: new Date().toISOString() };
     });
+  };
+
+  const pickCurrentBook = (book: Book) => {
+    const res = setCurrentBook(catalog, state, book);
+    setPickerOpen(false);
+    if (!res) {
+      showToast('No encontré un libro siguiente disponible en el catálogo.');
+      return;
+    }
+    setState(res.state);
+    setTab('hoy');
+    if (res.nextChanged) {
+      showToast(`Lectura actual: «${res.current.title}». Para después: «${res.next.title}».`);
+    } else {
+      showToast(`Lectura actual cambiada a «${res.current.title}».`);
+    }
   };
 
   const toggleNextStatus = () => {
@@ -194,9 +220,10 @@ export default function App() {
       icon: 'trash',
       onConfirm: () => {
         clearState();
-        setState({ ...DEFAULT_STATE, mode: 'patron', minutesPerPage: 1.5, rescuedIds: [], updatedAt: new Date().toISOString() });
+        setState({ ...DEFAULT_STATE, mode: 'patron', minutesPerPage: 1.5, rescuedIds: [], customBooks: [], updatedAt: new Date().toISOString() });
         setConfirm(null);
         setFinishOpen(false);
+        setPickerOpen(false);
         setDetailId(null);
         setTab('hoy');
       },
@@ -217,6 +244,7 @@ export default function App() {
             catalogCount={catalog.length}
             onModeChange={changeMode}
             onStart={start}
+            onChooseCurrent={() => setPickerOpen(true)}
           />
         </main>
       ) : startedButBroken ? (
@@ -255,6 +283,7 @@ export default function App() {
                 onToggleNextStatus={toggleNextStatus}
                 onFinish={openFinish}
                 onAbandon={askAbandon}
+                onReplaceCurrent={() => setPickerOpen(true)}
                 onReplaceNext={askReplaceNext}
               />
             )}
@@ -292,6 +321,22 @@ export default function App() {
           </nav>
         </>
       )}
+
+      {/* Elegir libro actual (libro 1) */}
+      <Modal
+        open={pickerOpen}
+        title={state.started ? 'Cambiar libro actual' : '¿Qué libro estás leyendo?'}
+        onClose={() => setPickerOpen(false)}
+        wide
+      >
+        <BookPicker
+          catalog={catalog}
+          currentBookId={state.current?.bookId ?? null}
+          historyIds={historyIds}
+          started={state.started}
+          onPick={pickCurrentBook}
+        />
+      </Modal>
 
       {/* Ficha del libro */}
       <Modal open={!!detailBook} title="Ficha del libro" onClose={() => setDetailId(null)} wide>

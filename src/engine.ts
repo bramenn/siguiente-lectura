@@ -192,6 +192,10 @@ export function drawInitialPair(catalog: Book[], state: AppState, mode: Mode = s
   return { current: first, next: second };
 }
 
+function findBook(catalog: Book[], state: Pick<AppState, 'customBooks'>, id: string): Book | null {
+  return catalog.find((b) => b.id === id) ?? state.customBooks?.find((b) => b.id === id) ?? null;
+}
+
 /**
  * Tras terminar o abandonar el libro actual:
  * el "siguiente" pasa a ser el actual (página 0) y se busca un nuevo siguiente.
@@ -202,8 +206,8 @@ export function promoteAndDraw(
   opts: { outcome: 'finished' | 'abandoned'; rating: number | null },
 ): { state: AppState; newNext: Book | null; promoted: Book } | null {
   if (!state.current || !state.next) return null;
-  const currentBook = catalog.find((b) => b.id === state.current!.bookId);
-  const promoted = catalog.find((b) => b.id === state.next!.bookId);
+  const currentBook = findBook(catalog, state, state.current.bookId);
+  const promoted = findBook(catalog, state, state.next.bookId);
   if (!currentBook || !promoted) return null;
   const now = new Date().toISOString();
   const historyItem = {
@@ -240,8 +244,8 @@ export function promoteAndDraw(
  */
 export function replaceNext(catalog: Book[], state: AppState): { state: AppState; next: Book } | null {
   if (!state.current || !state.next) return null;
-  const currentBook = catalog.find((b) => b.id === state.current!.bookId) ?? null;
-  const oldNext = catalog.find((b) => b.id === state.next!.bookId) ?? null;
+  const currentBook = findBook(catalog, state, state.current.bookId);
+  const oldNext = findBook(catalog, state, state.next.bookId);
   const tempState: AppState = { ...state, next: null };
   const candidate = pickNextFor(catalog, tempState, currentBook, state.mode, Math.random, {
     allowSequel: false,
@@ -252,6 +256,82 @@ export function replaceNext(catalog: Book[], state: AppState): { state: AppState
   return {
     state: { ...state, next: { bookId: candidate.id, status: 'buscando', addedAt: now }, updatedAt: now },
     next: candidate,
+  };
+}
+
+/**
+ * Establece un libro elegido manualmente como lectura actual (libro 1),
+ * ya sea al empezar desde cero o sustituyendo el libro 1 actual sin registrarlo como abandonado.
+ * Mantiene el libro 2 existente si sigue siendo válido y distinto (salvo que el nuevo libro 1
+ * sea la 1.ª parte de una bilogía con 2.ª parte disponible); si no, elige uno nuevo.
+ */
+export function setCurrentBook(
+  catalog: Book[],
+  state: AppState,
+  book: Book,
+  opts: { initialPage?: number; rng?: () => number } = {},
+): { state: AppState; current: Book; next: Book; nextChanged: boolean } | null {
+  const rng = opts.rng ?? Math.random;
+  const now = new Date().toISOString();
+  const inCatalog = catalog.some((b) => b.id === book.id);
+  const existingCustom = state.customBooks ?? [];
+  const customBooks = inCatalog
+    ? existingCustom
+    : [...existingCustom.filter((b) => b.id !== book.id), book];
+
+  const baseNext: AppState = {
+    ...state,
+    started: true,
+    customBooks,
+    current: {
+      bookId: book.id,
+      page: clampPage(opts.initialPage ?? 0, book.pages),
+      startedAt: now,
+    },
+    updatedAt: now,
+  };
+
+  // Si el libro elegido es la 1.ª parte de una bilogía con su 2.ª parte disponible, esa pasa a ser el libro 2.
+  const sequel = findSequel(catalog, book, { ...baseNext, next: null });
+  if (sequel) {
+    const keepSame = state.next?.bookId === sequel.id;
+    return {
+      state: {
+        ...baseNext,
+        next: keepSame && state.next ? state.next : { bookId: sequel.id, status: 'buscando', addedAt: now },
+      },
+      current: book,
+      next: sequel,
+      nextChanged: !keepSame,
+    };
+  }
+
+  // Conserva el libro 2 actual si ya existe en el catálogo y no coincide con el nuevo libro 1.
+  const existingNext = state.next && state.next.bookId !== book.id
+    ? catalog.find((b) => b.id === state.next!.bookId) ?? null
+    : null;
+  if (existingNext && state.next) {
+    return {
+      state: { ...baseNext, next: state.next },
+      current: book,
+      next: existingNext,
+      nextChanged: false,
+    };
+  }
+
+  const pickedNext = pickNextFor(catalog, { ...baseNext, next: null }, book, state.mode, rng, {
+    allowSequel: true,
+  });
+  if (!pickedNext) return null;
+
+  return {
+    state: {
+      ...baseNext,
+      next: { bookId: pickedNext.id, status: 'buscando', addedAt: now },
+    },
+    current: book,
+    next: pickedNext,
+    nextChanged: true,
   };
 }
 

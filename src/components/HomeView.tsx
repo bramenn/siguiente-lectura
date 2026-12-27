@@ -17,11 +17,12 @@ interface Props {
   onToggleNextStatus: () => void;
   onFinish: () => void;
   onAbandon: () => void;
+  onReplaceCurrent: () => void;
   onReplaceNext: () => void;
 }
 
 export function HomeView({
-  state, current, next, onUpdatePage, onOpenDetail, onToggleNextStatus, onFinish, onAbandon, onReplaceNext,
+  state, current, next, onUpdatePage, onOpenDetail, onToggleNextStatus, onFinish, onAbandon, onReplaceCurrent, onReplaceNext,
 }: Props) {
   const page = state.current?.page ?? 0;
   const total = current.pages;
@@ -80,9 +81,11 @@ export function HomeView({
             <div className="book-card__info">
               <div className="meta-row meta-row--top">
                 <span className="pill pill--genre">{current.genre}</span>
-                <span className="score-chip" title={`${current.ratingsCount} valoraciones`}>
-                  <IconStar size={12} /> {formatScore(current.score)}
-                </span>
+                {current.ratingsCount > 0 && (
+                  <span className="score-chip" title={`${current.ratingsCount} valoraciones`}>
+                    <IconStar size={12} /> {formatScore(current.score)}
+                  </span>
+                )}
                 {current.series?.total === 2 && (
                   <span className="pill pill--series">Bilogía · {current.series.position}/2</span>
                 )}
@@ -196,9 +199,15 @@ export function HomeView({
           </div>
         </article>
 
-        <button className="text-btn text-btn--danger" onClick={onAbandon}>
-          Abandonar este libro
-        </button>
+        <div className="current-secondary-actions">
+          <button className="text-btn" onClick={onReplaceCurrent}>
+            <IconSearch size={14} /> Cambiar libro actual
+          </button>
+          <span className="current-secondary-actions__sep" aria-hidden="true">·</span>
+          <button className="text-btn text-btn--danger" onClick={onAbandon}>
+            Abandonar este libro
+          </button>
+        </div>
       </section>
 
       {/* ---------------- Siguiente libro ---------------- */}

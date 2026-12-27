@@ -11,6 +11,7 @@ export const DEFAULT_STATE: AppState = {
   next: null,
   history: [],
   rescuedIds: [],
+  customBooks: [],
   updatedAt: new Date(0).toISOString(),
 };
 
@@ -25,6 +26,7 @@ export function loadState(): AppState {
       ...parsed,
       history: Array.isArray(parsed.history) ? parsed.history : [],
       rescuedIds: Array.isArray(parsed.rescuedIds) ? parsed.rescuedIds : [],
+      customBooks: Array.isArray(parsed.customBooks) ? parsed.customBooks : [],
       mode: parsed.mode === 'sorpresa' ? 'sorpresa' : 'patron',
       minutesPerPage: typeof parsed.minutesPerPage === 'number' && parsed.minutesPerPage > 0 ? parsed.minutesPerPage : 1.5,
     };

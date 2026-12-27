@@ -33,16 +33,18 @@ export function DetailSheet({ book, minutesPerPage }: Props) {
             {book.originalTitle && (
               <p className="detail__original">Original: <em>{book.originalTitle}</em></p>
             )}
-            <div className="detail__score">
-              <div className="detail__score-num">
-                <IconStar size={16} />
-                <strong>{formatScore(book.score)}</strong>
-                <span>/ 10</span>
+            {book.ratingsCount > 0 && (
+              <div className="detail__score">
+                <div className="detail__score-num">
+                  <IconStar size={16} />
+                  <strong>{formatScore(book.score)}</strong>
+                  <span>/ 10</span>
+                </div>
+                <small>
+                  {book.ratingsCount} valoraciones · media {String(book.ratingsAverage).replace('.', ',')}/5
+                </small>
               </div>
-              <small>
-                {book.ratingsCount} valoraciones · media {String(book.ratingsAverage).replace('.', ',')}/5
-              </small>
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -87,7 +89,11 @@ export function DetailSheet({ book, minutesPerPage }: Props) {
       <div className="detail__why">
         <span className="detail__why-icon" aria-hidden="true"><IconInfo size={16} /></span>
         <div>
-          {book.blocked ? (
+          {book.id.startsWith('custom-') ? (
+            <p>
+              <strong>Lectura elegida manualmente.</strong> Lo añadiste tú como libro 1 para empezar desde tu lectura actual. Cuando lo termines, el libro 2 tomará su lugar automáticamente.
+            </p>
+          ) : book.blocked ? (
             <p>
               <strong>Libro rescatado.</strong> Originalmente estaba fuera por ser de autoayuda o negocios. Tú decidiste incluirlo como excepción, así que puede volver a salir en las recomendaciones.
             </p>

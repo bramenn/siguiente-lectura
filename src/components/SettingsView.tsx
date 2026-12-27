@@ -160,7 +160,7 @@ export function SettingsView({ state, catalog, onModeChange, onMinutesChange, on
           <p className="about-text">
             Reglas fijas: siempre dos libros, autoconclusivos o bilogía, nota ≥ 6, edición en español, de cualquier país o región, sin sagas, trilogías, poesía, historietas (cómics o manga) ni libros técnicos o de texto universitario. La app no recopila datos: todo se guarda solo en tu teléfono.
           </p>
-          <p className="about-version">Siguiente Lectura · versión 1.1</p>
+          <p className="about-version">Siguiente Lectura · versión 1.2</p>
         </div>
         <button className="btn btn--danger-ghost btn--block" onClick={onReset}>
           <IconTrash size={16} /> Borrar todos mis datos y empezar de nuevo
