@@ -20,9 +20,19 @@ export function Onboarding({ mode, catalogCount, onModeChange, onStart }: Props)
   return (
     <div className="onboarding">
       <div className="onboarding__hero">
+        <div className="onboarding__frame" aria-hidden="true" />
         <div className="hero-books" aria-hidden="true">
-          <div className="hero-book hero-book--a"><span>1</span><small>LEE AHORA</small></div>
-          <div className="hero-book hero-book--b"><span>2</span><small>PARA DESPUÉS</small></div>
+          <div className="hero-book hero-book--a">
+            <span className="hero-book__spine" />
+            <span className="hero-book__num">1</span>
+            <small>LEE AHORA</small>
+          </div>
+          <div className="hero-book hero-book--b">
+            <span className="hero-book__spine" />
+            <span className="hero-book__ribbon" />
+            <span className="hero-book__num">2</span>
+            <small>PARA DESPUÉS</small>
+          </div>
         </div>
         <p className="eyebrow">Tu próxima lectura, sin vueltas</p>
         <h1 className="onboarding__title">
@@ -34,20 +44,26 @@ export function Onboarding({ mode, catalogCount, onModeChange, onStart }: Props)
         </p>
       </div>
 
-      <div className="onboarding__card">
-        <h2 className="card-kicker">Las reglas del juego</h2>
+      <section className="onboarding__card">
+        <div className="onboarding__card-head">
+          <span className="kicker-tag">Principios</span>
+          <h2 className="card-kicker">Las reglas del juego</h2>
+        </div>
         <ul className="rules-list">
           {RULES.map((r) => (
             <li key={r}>
-              <span className="rules-list__check"><IconCheck size={14} /></span>
+              <span className="rules-list__check" aria-hidden="true"><IconCheck size={13} /></span>
               <span>{r}</span>
             </li>
           ))}
         </ul>
-      </div>
+      </section>
 
-      <div className="onboarding__card">
-        <h2 className="card-kicker">¿Cómo quieres que elija?</h2>
+      <section className="onboarding__card">
+        <div className="onboarding__card-head">
+          <span className="kicker-tag">Selección</span>
+          <h2 className="card-kicker">¿Cómo quieres que elija?</h2>
+        </div>
         <div className="segmented" role="radiogroup" aria-label="Modo de recomendación">
           <button
             type="button"
@@ -56,10 +72,13 @@ export function Onboarding({ mode, catalogCount, onModeChange, onStart }: Props)
             className={`segmented__option ${mode === 'patron' ? 'is-active' : ''}`}
             onClick={() => onModeChange('patron')}
           >
-            <IconSparkles size={18} />
-            <span>
+            <span className="segmented__icon" aria-hidden="true"><IconSparkles size={18} /></span>
+            <span className="segmented__copy">
               <strong>Con patrón</strong>
               <small>Alterna ficción y no ficción, y varía género y extensión.</small>
+            </span>
+            <span className="segmented__radio" aria-hidden="true">
+              {mode === 'patron' && <IconCheck size={12} />}
             </span>
           </button>
           <button
@@ -69,19 +88,22 @@ export function Onboarding({ mode, catalogCount, onModeChange, onStart }: Props)
             className={`segmented__option ${mode === 'sorpresa' ? 'is-active' : ''}`}
             onClick={() => onModeChange('sorpresa')}
           >
-            <IconNext size={18} />
-            <span>
+            <span className="segmented__icon" aria-hidden="true"><IconNext size={18} /></span>
+            <span className="segmented__copy">
               <strong>Sorpresa</strong>
               <small>Aleatorio ponderado por nota, con algo de variedad.</small>
+            </span>
+            <span className="segmented__radio" aria-hidden="true">
+              {mode === 'sorpresa' && <IconCheck size={12} />}
             </span>
           </button>
         </div>
         <p className="tiny-note">Puedes cambiarlo cuando quieras en Ajustes.</p>
-      </div>
+      </section>
 
       <button className="btn btn--primary btn--hero" onClick={onStart}>
         <IconBook size={20} />
-        Elegir mis dos primeros libros
+        <span>Elegir mis dos primeros libros</span>
         <IconArrowRight size={18} />
       </button>
       <p className="onboarding__foot">

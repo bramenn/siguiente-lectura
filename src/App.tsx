@@ -12,7 +12,7 @@ import { SettingsView } from './components/SettingsView';
 import { DetailSheet } from './components/DetailSheet';
 import { Modal } from './components/Modal';
 import {
-  IconBook, IconClock, IconSliders, IconStar, IconTrash,
+  IconBook, IconChevronRight, IconClock, IconSliders, IconSparkles, IconStar, IconTrash,
 } from './components/Icons';
 
 const catalog = catalogData as unknown as Book[];
@@ -234,11 +234,13 @@ export default function App() {
               <span className="brand__mark" aria-hidden="true">2</span>
               <div className="brand__text">
                 <span className="brand__name">Siguiente Lectura</span>
-                <span className="brand__sub">Dos libros, cero sagas</span>
+                <span className="brand__sub">Dos libros · cero sagas</span>
               </div>
             </div>
             <button className="mode-chip" onClick={() => { setTab('ajustes'); }} title="Cambiar modo en Ajustes">
-              {state.mode === 'patron' ? 'Con patrón' : 'Sorpresa'}
+              <IconSparkles size={13} />
+              <span>{state.mode === 'patron' ? 'Con patrón' : 'Sorpresa'}</span>
+              <IconChevronRight size={13} />
             </button>
           </header>
 
@@ -270,21 +272,23 @@ export default function App() {
           </main>
 
           <nav className="bottom-nav" aria-label="Navegación principal">
-            <button className={`bottom-nav__item ${tab === 'hoy' ? 'is-active' : ''}`} onClick={() => setTab('hoy')} aria-current={tab === 'hoy' ? 'page' : undefined}>
-              <span className="bottom-nav__icon"><IconBook size={22} /></span>
-              <span>Hoy</span>
-            </button>
-            <button className={`bottom-nav__item ${tab === 'historial' ? 'is-active' : ''}`} onClick={() => setTab('historial')} aria-current={tab === 'historial' ? 'page' : undefined}>
-              <span className="bottom-nav__icon">
-                <IconClock size={22} />
-                {finishedCount > 0 && <span className="bottom-nav__badge">{finishedCount > 99 ? '99+' : finishedCount}</span>}
-              </span>
-              <span>Historial</span>
-            </button>
-            <button className={`bottom-nav__item ${tab === 'ajustes' ? 'is-active' : ''}`} onClick={() => setTab('ajustes')} aria-current={tab === 'ajustes' ? 'page' : undefined}>
-              <span className="bottom-nav__icon"><IconSliders size={22} /></span>
-              <span>Ajustes</span>
-            </button>
+            <div className="bottom-nav__inner">
+              <button className={`bottom-nav__item ${tab === 'hoy' ? 'is-active' : ''}`} onClick={() => setTab('hoy')} aria-current={tab === 'hoy' ? 'page' : undefined}>
+                <span className="bottom-nav__icon"><IconBook size={21} /></span>
+                <span>Hoy</span>
+              </button>
+              <button className={`bottom-nav__item ${tab === 'historial' ? 'is-active' : ''}`} onClick={() => setTab('historial')} aria-current={tab === 'historial' ? 'page' : undefined}>
+                <span className="bottom-nav__icon">
+                  <IconClock size={21} />
+                  {finishedCount > 0 && <span className="bottom-nav__badge">{finishedCount > 99 ? '99+' : finishedCount}</span>}
+                </span>
+                <span>Historial</span>
+              </button>
+              <button className={`bottom-nav__item ${tab === 'ajustes' ? 'is-active' : ''}`} onClick={() => setTab('ajustes')} aria-current={tab === 'ajustes' ? 'page' : undefined}>
+                <span className="bottom-nav__icon"><IconSliders size={21} /></span>
+                <span>Ajustes</span>
+              </button>
+            </div>
           </nav>
         </>
       )}

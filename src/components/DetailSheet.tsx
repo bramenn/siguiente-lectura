@@ -20,28 +20,29 @@ export function DetailSheet({ book, minutesPerPage }: Props) {
 
   return (
     <div className="detail">
-      <div className="detail__hero">
-        <BookCover cover={book.cover} title={book.title} authors={book.authors} size="xl" />
-        <div className="detail__hero-info">
-          <h3 className="detail__title">{book.title}</h3>
-          <p className="detail__author">{book.authors.join(', ')}</p>
-          {book.originalTitle && (
-            <p className="detail__original">Título original: <em>{book.originalTitle}</em></p>
-          )}
-          <div className="meta-row">
-            <span className="pill pill--genre">{book.genre}</span>
-            <span className="pill">{book.family === 'ficcion' ? 'Ficción' : 'No ficción'}</span>
-          </div>
-          <div className="detail__score">
-            <div className="detail__score-num">
-              <IconStar size={18} />
-              <strong>{formatScore(book.score)}</strong>
-              <span>/ 10</span>
+      <div className="detail__stage">
+        <div className="detail__hero">
+          <BookCover cover={book.cover} title={book.title} authors={book.authors} size="xl" />
+          <div className="detail__hero-info">
+            <div className="meta-row meta-row--top">
+              <span className="pill pill--genre">{book.genre}</span>
+              <span className="pill">{book.family === 'ficcion' ? 'Ficción' : 'No ficción'}</span>
             </div>
-            <small>
-              Nota ponderada · {book.ratingsCount} valoraciones en Open Library
-              {' '}(media {String(book.ratingsAverage).replace('.', ',')}/5)
-            </small>
+            <h3 className="detail__title">{book.title}</h3>
+            <p className="detail__author">{book.authors.join(', ')}</p>
+            {book.originalTitle && (
+              <p className="detail__original">Original: <em>{book.originalTitle}</em></p>
+            )}
+            <div className="detail__score">
+              <div className="detail__score-num">
+                <IconStar size={16} />
+                <strong>{formatScore(book.score)}</strong>
+                <span>/ 10</span>
+              </div>
+              <small>
+                {book.ratingsCount} valoraciones · media {String(book.ratingsAverage).replace('.', ',')}/5
+              </small>
+            </div>
           </div>
         </div>
       </div>
@@ -74,17 +75,17 @@ export function DetailSheet({ book, minutesPerPage }: Props) {
       </div>
       {totalMin && (
         <p className="detail__time-note">
-          <IconClock size={14} /> Calculado a {String(minutesPerPage).replace('.', ',')} min por página (puedes ajustarlo en Ajustes).
+          <IconClock size={13} /> Calculado a {String(minutesPerPage).replace('.', ',')} min por página (ajustable en Ajustes).
         </p>
       )}
 
       <div className="detail__block">
-        <h4>Sinopsis</h4>
+        <h4 className="detail__heading">Sinopsis</h4>
         <p className="detail__synopsis">{book.synopsis}</p>
       </div>
 
       <div className="detail__why">
-        <IconInfo size={16} />
+        <span className="detail__why-icon" aria-hidden="true"><IconInfo size={16} /></span>
         <div>
           {book.blocked ? (
             <p>
@@ -98,11 +99,11 @@ export function DetailSheet({ book, minutesPerPage }: Props) {
         </div>
       </div>
 
-      {book.isbn && <p className="detail__isbn">ISBN de la edición en español: {book.isbn}</p>}
+      {book.isbn && <p className="detail__isbn">ISBN de la edición en español: <span>{book.isbn}</span></p>}
 
       {book.sourceUrl && (
         <button className="btn btn--outline btn--block" onClick={openSource}>
-          <IconExternal size={16} /> Ver ficha en Open Library
+          <IconExternal size={15} /> Ver ficha en Open Library
         </button>
       )}
       <p className="detail__source">

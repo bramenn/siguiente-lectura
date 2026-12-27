@@ -26,17 +26,23 @@ export function HistoryView({ state }: Props) {
 
         <div className="stats-grid">
           <div className="stat-card">
-            <IconTrophy size={18} />
+            <span className="stat-card__icon stat-card__icon--emerald" aria-hidden="true">
+              <IconTrophy size={16} />
+            </span>
             <strong>{finished.length}</strong>
             <span>terminados</span>
           </div>
           <div className="stat-card">
-            <IconClock size={18} />
+            <span className="stat-card__icon stat-card__icon--terra" aria-hidden="true">
+              <IconClock size={16} />
+            </span>
             <strong>{abandoned.length}</strong>
             <span>abandonados</span>
           </div>
           <div className="stat-card">
-            <IconStar size={18} />
+            <span className="stat-card__icon stat-card__icon--gold" aria-hidden="true">
+              <IconStar size={16} />
+            </span>
             <strong>{avg !== null ? formatScore(Math.round(avg * 10) / 10) : '—'}</strong>
             <span>nota media</span>
           </div>
@@ -44,9 +50,11 @@ export function HistoryView({ state }: Props) {
 
         {items.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-state__icon"><IconTrophy size={30} /></div>
+            <div className="empty-state__icon" aria-hidden="true">
+              <IconTrophy size={28} />
+            </div>
             <h3>Aún no hay libros cerrados</h3>
-            <p>Cuando termines o abandones un libro, quedará aquí con su nota y la fecha. Lo que está leyendo ahora sigue en la pestaña «Hoy».</p>
+            <p>Cuando termines o abandones un libro, quedará aquí con su nota y la fecha. Lo que estás leyendo ahora sigue en la pestaña «Hoy».</p>
           </div>
         ) : (
           <ul className="history-list">
@@ -58,14 +66,14 @@ export function HistoryView({ state }: Props) {
                   <p className="history-item__author">{h.authors.slice(0, 2).join(', ')}</p>
                   <div className="history-item__meta">
                     <span className={`outcome-chip ${h.outcome === 'finished' ? 'outcome-chip--done' : 'outcome-chip--drop'}`}>
-                      {h.outcome === 'finished' ? <><IconCheck size={12} /> Terminado</> : 'Abandonado'}
+                      {h.outcome === 'finished' ? <><IconCheck size={11} /> Terminado</> : 'Abandonado'}
                     </span>
                     <span className="history-item__date">{formatDate(h.finishedAt)}</span>
                   </div>
                 </div>
                 <div className="history-item__side">
                   {h.outcome === 'finished' && h.rating ? (
-                    <span className="rating-badge"><IconStar size={12} /> {h.rating}/10</span>
+                    <span className="rating-badge"><IconStar size={11} /> {h.rating}/10</span>
                   ) : (
                     <span className="history-item__score">{formatScore(h.score)}</span>
                   )}

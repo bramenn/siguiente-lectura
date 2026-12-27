@@ -110,3 +110,15 @@ export const IconLayers = ({ size = 20, className }: IconProps) => (
     <path d="M12 3l9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" />
   </svg>
 );
+
+export const IconBookmark = ({ size = 18, className }: IconProps) => (
+  <svg {...base(size)} className={className}>
+    <path d="M6.5 4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5V21l-5.5-3.6L6.5 21V4.5Z" />
+  </svg>
+);
+
+export const IconChevronRight = ({ size = 16, className }: IconProps) => (
+  <svg {...base(size)} className={className}>
+    <path d="M9 6l6 6-6 6" />
+  </svg>
+);
