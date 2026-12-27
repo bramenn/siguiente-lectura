@@ -1,0 +1,15 @@
+# Dependencias y compilación
+node_modules/
+dist/
+*.log
+
+# Catálogo: cachés de construcción (los datos finales viven en src/data y public/covers)
+scripts/.cache/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+.gradle/

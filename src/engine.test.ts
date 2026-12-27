@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest';
+import type { AppState, Book } from './types';
+import {
+  clampPage, drawInitialPair, eligibleStarters, estimateRemaining, estimateTotal, findSequel,
+  formatDuration, formatScore, pickNextFor, promoteAndDraw, qualityWeight, replaceNext, weightedPick,
+} from './engine';
+import { DEFAULT_STATE } from './storage';
+
+function book(id: string, over: Partial<Book> = {}): Book {
+  return {
+    id,
+    title: `Libro ${id}`,
+    originalTitle: null,
+    authors: [`Autor ${id}`],
+    synopsis: 'Sinopsis de prueba.',
+    genre: 'Narrativa contemporánea',
+    family: 'ficcion',
+    score: 8,
+    ratingsCount: 100,
+    ratingsAverage: 4,
+    year: 2000,
+    pages: 300,
+    cover: null,
+    publisher: null,
+    isbn: null,
+    sourceUrl: null,
+    olid: `OL${id}W`,
+    blocked: null,
+    series: null,
+    ...over,
+  };
+}
+
+const catalog: Book[] = [
+  book('a', { authors: ['Autora A'], genre: 'Fantasía', score: 8.5, family: 'ficcion' }),
+  book('b', { authors: ['Autor B'], genre: 'Historia', family: 'no_ficcion', score: 8.2, pages: 420 }),
+  book('c', { authors: ['Autor C'], genre: 'Ciencia ficción', score: 7.8, pages: 280 }),
+  book('d', { authors: ['Autor D'], genre: 'Filosofía', family: 'no_ficcion', score: 7.5, pages: 190 }),
+  book('e', { authors: ['Autor E'], genre: 'Terror', score: 7.1, pages: 560 }),
+  book('f', { authors: ['Autor F'], genre: 'Romance', score: 8.0, pages: 320 }),
+  book('g', { authors: ['Autor G'], genre: 'Divulgación científica', family: 'no_ficcion', score: 8.8, pages: 480, ratingsCount: 500 }),
+  book('h', { authors: ['Autor H'], genre: 'Clásico', score: 6.4, pages: 250 }),
+  book('i', { authors: ['Autor I'], genre: 'Aventura', score: 9.0, pages: 300 }),
+  book('d1', {
+    authors: ['Autora Bilogía'], genre: 'Fantasía', score: 8.6, pages: 380,
+    series: { name: 'Bilogía X', position: 1, total: 2 },
+  }),
+  book('d2', {
+    authors: ['Autora Bilogía'], genre: 'Fantasía', score: 8.4, pages: 410,
+    series: { name: 'Bilogía X', position: 2, total: 2 },
+  }),
+  book('z', { authors: ['Autor Z'], genre: 'Autoayuda', family: 'no_ficcion', score: 9.2, blocked: 'autoayuda/negocios' }),
+  book('low', { authors: ['Autor Low'], genre: 'Poesía', score: 5.9 }),
+];
+
+function seeded(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function baseState(over: Partial<AppState> = {}): AppState {
+  return { ...DEFAULT_STATE, started: true, ...over };
+}
+
+describe('elegibilidad', () => {
+  it('excluye vetados, bilogías empezadas por la 2.ª parte, notas < 6 y libros ya usados', () => {
+    const state = baseState({
+      current: { bookId: 'a', page: 10, startedAt: '2026-01-01T00:00:00.000Z' },
+      next: { bookId: 'b', status: 'buscando', addedAt: '2026-01-01T00:00:00.000Z' },
+      history: [{
+        bookId: 'c', title: 'Libro c', authors: ['Autor C'], cover: null, genre: 'Ciencia ficción',
+        score: 7.8, pages: 280, outcome: 'finished', finishedAt: '2025-12-01T00:00:00.000Z',
+        rating: 9, startedAt: null,
+      }],
+    });
+    const ids = eligibleStarters(catalog, state).map((b) => b.id);
+    expect(ids).not.toContain('a');
+    expect(ids).not.toContain('b');
+    expect(ids).not.toContain('c');
+    expect(ids).not.toContain('d2');
+    expect(ids).not.toContain('z');
+    expect(ids).not.toContain('low');
+    expect(ids).toContain('d1');
+    expect(ids).toContain('d');
+    expect(ids).toContain('g');
+  });
+
+  it('permite rescatar un libro vetado', () => {
+    const state = baseState({ rescuedIds: ['z'] });
+    const ids = eligibleStarters(catalog, state).map((b) => b.id);
+    expect(ids).toContain('z');
+  });
+});
+
+describe('pesos', () => {
+  it('premia mejor nota y más valoraciones', () => {
+    expect(qualityWeight(book('x', { score: 9 }))).toBeGreaterThan(qualityWeight(book('x', { score: 7 })));
+    expect(qualityWeight(book('x', { score: 8, ratingsCount: 500 }))).toBeGreaterThan(qualityWeight(book('x', { score: 8, ratingsCount: 25 })));
+  });
+
+  it('weightedPick usa el generador y respeta pesos cero', () => {
+    expect(weightedPick([{ id: 'a', w: 0 }, { id: 'b', w: 5 }], (x) => x.w, () => 0)?.id).toBe('b');
+    expect(weightedPick([], () => 1)).toBeNull();
+  });
+});
+
+describe('siempre dos libros', () => {
+  it('el par inicial tiene dos libros distintos y cumple las reglas (100 sorteos)', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const rng = seeded(seed);
+      const pair = drawInitialPair(catalog, baseState(), 'patron', rng);
+      expect(pair).not.toBeNull();
+      const { current, next } = pair!;
+      expect(current.id).not.toBe(next.id);
+      expect(current.blocked).toBeNull();
+      expect(next.blocked).toBeNull();
+      expect(current.score).toBeGreaterThanOrEqual(6);
+      expect(next.score).toBeGreaterThanOrEqual(6);
+      expect(current.series?.position ?? 1).toBe(1);
+      expect(next.series?.position ?? 1).toBe(1);
+    }
+  });
+
+  it('si el primer libro es la 1.ª parte de una bilogía, el siguiente es su 2.ª parte', () => {
+    const state = baseState({ next: null });
+    const current = catalog.find((b) => b.id === 'd1')!;
+    const next = pickNextFor(catalog, { ...state, current: { bookId: 'd1', page: 0, startedAt: '' } }, current, 'sorpresa', seeded(3));
+    expect(next?.id).toBe('d2');
+    expect(findSequel(catalog, current, state)?.id).toBe('d2');
+  });
+
+  it('al abandonar: el nº 2 pasa a actual (página 0), se registra y se elige otro siguiente', () => {
+    const state = baseState({
+      current: { bookId: 'a', page: 120, startedAt: '2026-01-01T00:00:00.000Z' },
+      next: { bookId: 'd1', status: 'conseguido', addedAt: '2026-01-01T00:00:00.000Z' },
+    });
+    const res = promoteAndDraw(catalog, state, { outcome: 'abandoned', rating: null })!;
+    expect(res).not.toBeNull();
+    expect(res.promoted.id).toBe('d1');
+    expect(res.state.current).toMatchObject({ bookId: 'd1', page: 0 });
+    expect(res.state.history).toHaveLength(1);
+    expect(res.state.history[0]).toMatchObject({ bookId: 'a', outcome: 'abandoned', rating: null });
+    expect(res.newNext).not.toBeNull();
+    expect(res.newNext!.id).not.toBe('a');
+    expect(res.newNext!.id).not.toBe('d1');
+    expect(res.state.next?.status).toBe('buscando');
+    // El siguiente nunca es la 2.ª parte de una bilogía ajena.
+    expect(res.newNext!.series?.position ?? 1).toBe(1);
+  });
+
+  it('al terminar: guarda la nota y pasa el siguiente a actual', () => {
+    const state = baseState({
+      current: { bookId: 'd1', page: 380, startedAt: '2026-01-01T00:00:00.000Z' },
+      next: { bookId: 'd2', status: 'buscando', addedAt: '2026-01-01T00:00:00.000Z' },
+    });
+    const res = promoteAndDraw(catalog, state, { outcome: 'finished', rating: 9 })!;
+    expect(res.promoted.id).toBe('d2');
+    expect(res.state.history[0]).toMatchObject({ bookId: 'd1', outcome: 'finished', rating: 9 });
+    expect(res.state.current?.bookId).toBe('d2');
+    expect(res.newNext).not.toBeNull();
+    expect(res.state.next?.bookId).toBe(res.newNext!.id);
+    expect(res.newNext!.id).not.toBe('d1');
+    expect(res.newNext!.id).not.toBe('d2');
+    expect(res.newNext!.series?.position ?? 1).toBe(1);
+  });
+
+  it('si se abandona la 1.ª parte de una bilogía, no se elige su 2.ª parte como siguiente', () => {
+    const state = baseState({
+      current: { bookId: 'a', page: 0, startedAt: '' },
+      next: { bookId: 'd1', status: 'buscando', addedAt: '' },
+      history: [],
+    });
+    // Forzamos que la bilogía esté disponible: d2 no debe salir como siguiente de d1 si d1 acaba de abandonarse.
+    const res = promoteAndDraw(catalog, state, { outcome: 'abandoned', rating: null })!;
+    expect(res.newNext!.id).not.toBe('d2');
+  });
+
+  it('cambiar el siguiente mantiene el actual y no repite el descartado', () => {
+    const state = baseState({
+      current: { bookId: 'a', page: 42, startedAt: '' },
+      next: { bookId: 'b', status: 'buscando', addedAt: '' },
+    });
+    const res = replaceNext(catalog, state)!;
+    expect(res).not.toBeNull();
+    expect(res.state.current).toEqual(state.current);
+    expect(res.next.id).not.toBe('a');
+    expect(res.next.id).not.toBe('b');
+    expect(res.state.next?.bookId).toBe(res.next.id);
+  });
+
+  it('modo patrón alterna ficción y no ficción cuando hay disponibles', () => {
+    const state = baseState({
+      current: { bookId: 'a', page: 0, startedAt: '' },
+      next: { bookId: 'b', status: 'buscando', addedAt: '' },
+      history: [],
+    });
+    const current = catalog.find((b) => b.id === 'a')!;
+    for (let seed = 1; seed <= 30; seed++) {
+      const next = pickNextFor(catalog, state, current, 'patron', seeded(seed), { allowSequel: false });
+      expect(next).not.toBeNull();
+      expect(next!.family).toBe('no_ficcion');
+    }
+  });
+});
+
+describe('tiempo y formato', () => {
+  it('estima duración total y restante', () => {
+    expect(estimateTotal({ pages: 300 }, 1.5)).toBe(450);
+    expect(estimateRemaining({ pages: 300 }, 100, 1.5)).toBe(300);
+    expect(estimateTotal({ pages: null }, 1.5)).toBeNull();
+  });
+
+  it('formatea duraciones', () => {
+    expect(formatDuration(45)).toBe('45 min');
+    expect(formatDuration(60)).toBe('1 h');
+    expect(formatDuration(95)).toBe('1 h 35 min');
+    expect(formatDuration(60 * 26 + 30)).toBe('1 d 2 h');
+  });
+
+  it('limita la página al rango válido', () => {
+    expect(clampPage(500, 300)).toBe(300);
+    expect(clampPage(-5, 300)).toBe(0);
+    expect(clampPage(NaN, 300)).toBe(0);
+    expect(clampPage(120, null)).toBe(120);
+  });
+
+  it('formatea notas con coma decimal', () => {
+    expect(formatScore(8.5)).toBe('8,5');
+    expect(formatScore(9)).toBe('9,0');
+  });
+});

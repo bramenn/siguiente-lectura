@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Siguiente Lectura</string>
+    <string name="title_activity_main">Siguiente Lectura</string>
+    <string name="package_name">com.siguientelectura.app</string>
+    <string name="custom_url_scheme">com.siguientelectura.app</string>
+</resources>
