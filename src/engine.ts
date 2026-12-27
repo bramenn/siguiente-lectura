@@ -377,10 +377,86 @@ export function formatScore(score: number): string {
 
 export function formatDate(iso: string): string {
   try {
-    return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
   } catch {
     return '';
   }
+}
+
+export function formatShortDate(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  } catch {
+    return '';
+  }
+}
+
+/** Convierte un ISO timestamp a formato local YYYY-MM-DD para <input type="date">. */
+export function toLocalDateInput(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : new Date();
+  const safe = Number.isNaN(d.getTime()) ? new Date() : d;
+  const y = safe.getFullYear();
+  const m = String(safe.getMonth() + 1).padStart(2, '0');
+  const day = String(safe.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Convierte un YYYY-MM-DD local en ISO al mediodía local (evita desfases de zona horaria). */
+export function fromLocalDateInput(ymd: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd.trim());
+  if (!match) return null;
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0, 0);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
+
+/** Días de calendario transcurridos entre inicio y fin (0 = mismo día). */
+export function readingDays(startedAt: string | null | undefined, finishedAt: string | null | undefined): number | null {
+  if (!startedAt || !finishedAt) return null;
+  const s = new Date(startedAt);
+  const f = new Date(finishedAt);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(f.getTime())) return null;
+  const sDay = new Date(s.getFullYear(), s.getMonth(), s.getDate()).getTime();
+  const fDay = new Date(f.getFullYear(), f.getMonth(), f.getDate()).getTime();
+  return Math.max(0, Math.round((fDay - sDay) / 86400000));
+}
+
+export function formatDurationDays(days: number | null): string | null {
+  if (days === null) return null;
+  if (days === 0) return 'en el día';
+  if (days === 1) return '1 día';
+  return `${days} días`;
+}
+
+/** Cuenta cuántos libros TERMINADOS se leyeron esta semana (lun–dom), este mes y este año. */
+export function countFinishedInPeriods(
+  history: Pick<AppState, 'history'>['history'],
+  now: Date = new Date(),
+): { week: number; month: number; year: number } {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const mondayOffset = (now.getDay() + 6) % 7; // lunes = 0 ... domingo = 6
+  const weekStart = new Date(year, month, now.getDate() - mondayOffset, 0, 0, 0, 0);
+  const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7, 0, 0, 0, 0);
+
+  let weekCount = 0;
+  let monthCount = 0;
+  let yearCount = 0;
+
+  for (const item of history) {
+    if (item.outcome !== 'finished') continue;
+    const d = new Date(item.finishedAt);
+    if (Number.isNaN(d.getTime())) continue;
+    if (d >= weekStart && d < weekEnd) weekCount++;
+    if (d.getFullYear() === year && d.getMonth() === month) monthCount++;
+    if (d.getFullYear() === year) yearCount++;
+  }
+
+  return { week: weekCount, month: monthCount, year: yearCount };
 }
 
 export function progressRatio(book: Pick<Book, 'pages'>, page: number): number {

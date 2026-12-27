@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AppState, Book } from './types';
 import {
-  clampPage, drawInitialPair, eligibleStarters, estimateRemaining, estimateTotal, findSequel,
-  formatDuration, formatScore, pickNextFor, promoteAndDraw, qualityWeight, replaceNext, setCurrentBook, weightedPick,
+  clampPage, countFinishedInPeriods, drawInitialPair, eligibleStarters, estimateRemaining, estimateTotal, findSequel,
+  formatDuration, formatDurationDays, formatScore, fromLocalDateInput, pickNextFor, promoteAndDraw, qualityWeight,
+  readingDays, replaceNext, setCurrentBook, toLocalDateInput, weightedPick,
 } from './engine';
 import { DEFAULT_STATE } from './storage';
 
@@ -297,5 +298,47 @@ describe('tiempo y formato', () => {
   it('formatea notas con coma decimal', () => {
     expect(formatScore(8.5)).toBe('8,5');
     expect(formatScore(9)).toBe('9,0');
+  });
+
+  it('cuenta libros terminados en esta semana, este mes y este año (excluye abandonados)', () => {
+    // Domingo 27 de diciembre de 2026 (lunes de esa semana = 21 dic 2026)
+    const now = new Date(2026, 11, 27, 15, 0, 0);
+    const mk = (outcome: 'finished' | 'abandoned', y: number, m: number, d: number) => ({
+      bookId: `${y}-${m}-${d}-${outcome}`,
+      title: 'T',
+      authors: ['A'],
+      cover: null,
+      genre: 'G',
+      score: 8,
+      pages: 200,
+      outcome,
+      finishedAt: new Date(y, m - 1, d, 12, 0, 0).toISOString(),
+      rating: 8,
+      startedAt: null,
+    });
+    const history = [
+      mk('finished', 2026, 12, 27), // hoy (semana, mes, año)
+      mk('finished', 2026, 12, 21), // lunes de esta semana (semana, mes, año)
+      mk('abandoned', 2026, 12, 24), // abandonado esta semana (no cuenta)
+      mk('finished', 2026, 12, 20), // domingo pasado (mes, año)
+      mk('finished', 2026, 12, 3),  // principios de mes (mes, año)
+      mk('finished', 2026, 5, 10),  // otro mes de este año (año)
+      mk('finished', 2025, 12, 30), // año pasado (no cuenta)
+    ];
+    expect(countFinishedInPeriods(history, now)).toEqual({ week: 2, month: 4, year: 5 });
+  });
+
+  it('calcula días entre inicio y fin y convierte fechas locales YYYY-MM-DD', () => {
+    const start = new Date(2026, 11, 20, 22, 0, 0).toISOString();
+    const same = new Date(2026, 11, 20, 23, 30, 0).toISOString();
+    const end = new Date(2026, 11, 27, 9, 0, 0).toISOString();
+    expect(readingDays(start, same)).toBe(0);
+    expect(readingDays(start, end)).toBe(7);
+    expect(formatDurationDays(0)).toBe('en el día');
+    expect(formatDurationDays(1)).toBe('1 día');
+    expect(formatDurationDays(7)).toBe('7 días');
+    const iso = fromLocalDateInput('2026-12-24');
+    expect(iso).not.toBeNull();
+    expect(toLocalDateInput(iso)).toBe('2026-12-24');
   });
 });

@@ -122,3 +122,10 @@ export const IconChevronRight = ({ size = 16, className }: IconProps) => (
     <path d="M9 6l6 6-6 6" />
   </svg>
 );
+
+export const IconCalendar = ({ size = 16, className }: IconProps) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M8 3v4M16 3v4M3.5 10h17" />
+  </svg>
+);

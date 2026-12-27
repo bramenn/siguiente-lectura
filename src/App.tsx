@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import catalogData from './data/catalog.json';
 import type { AppState, Book, HistoryItem, Mode, Tab } from './types';
 import {
-  clampPage, drawInitialPair, promoteAndDraw, replaceNext, setCurrentBook,
+  clampPage, drawInitialPair, formatDate, formatDurationDays, promoteAndDraw, readingDays, replaceNext, setCurrentBook,
 } from './engine';
 import { DEFAULT_STATE, clearState, loadState, saveState } from './storage';
 import { Onboarding } from './components/Onboarding';
@@ -13,7 +13,7 @@ import { DetailSheet } from './components/DetailSheet';
 import { BookPicker } from './components/BookPicker';
 import { Modal } from './components/Modal';
 import {
-  IconBook, IconChevronRight, IconClock, IconSliders, IconSparkles, IconStar, IconTrash,
+  IconBook, IconCalendar, IconChevronRight, IconClock, IconSliders, IconSparkles, IconStar, IconTrash,
 } from './components/Icons';
 
 const catalog = catalogData as unknown as Book[];
@@ -95,6 +95,18 @@ export default function App() {
       if (clamped === prev.current.page) return prev;
       return { ...prev, current: { ...prev.current, page: clamped }, updatedAt: new Date().toISOString() };
     });
+  };
+
+  const updateStartedAt = (startedAt: string) => {
+    setState((prev) => {
+      if (!prev.current || prev.current.startedAt === startedAt) return prev;
+      return {
+        ...prev,
+        current: { ...prev.current, startedAt },
+        updatedAt: new Date().toISOString(),
+      };
+    });
+    showToast(`Fecha de inicio actualizada al ${formatDate(startedAt)}.`);
   };
 
   const pickCurrentBook = (book: Book) => {
@@ -279,6 +291,7 @@ export default function App() {
                 current={currentBook}
                 next={nextBook}
                 onUpdatePage={updatePage}
+                onUpdateStartedAt={updateStartedAt}
                 onOpenDetail={setDetailId}
                 onToggleNextStatus={toggleNextStatus}
                 onFinish={openFinish}
@@ -361,6 +374,18 @@ export default function App() {
               «{currentBook.title}» pasará a tu historial como terminado.
               {nextBook ? <> El siguiente, <strong>«{nextBook.title}»</strong>, se convierte en tu lectura actual y elegiré un libro nuevo para después.</> : null}
             </p>
+            {state.current?.startedAt && (
+              <div className="finish-dates">
+                <IconCalendar size={14} />
+                <span>
+                  Inicio: <strong>{formatDate(state.current.startedAt)}</strong> · Fin: <strong>hoy</strong>
+                  {(() => {
+                    const dur = formatDurationDays(readingDays(state.current.startedAt, new Date().toISOString()));
+                    return dur ? ` (${dur})` : '';
+                  })()}
+                </span>
+              </div>
+            )}
             <div className="finish-rating">
               <p className="finish-rating__title"><IconStar size={15} /> ¿Qué nota le das? <span>(opcional)</span></p>
               <div className="rating-grid" role="radiogroup" aria-label="Nota del 1 al 10">

@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { AppState, Book } from '../types';
 import {
-  clampPage, estimateRemaining, estimateTotal, formatDuration, formatScore, progressRatio,
+  clampPage, estimateRemaining, estimateTotal, formatDate, formatDuration, formatScore,
+  fromLocalDateInput, progressRatio, readingDays, toLocalDateInput,
 } from '../engine';
 import { BookCover } from './BookCover';
 import {
-  IconArrowRight, IconCheck, IconClock, IconInfo, IconRefresh, IconSearch, IconStar,
+  IconArrowRight, IconCalendar, IconCheck, IconClock, IconInfo, IconRefresh, IconSearch, IconStar,
 } from './Icons';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
   current: Book;
   next: Book;
   onUpdatePage: (page: number) => void;
+  onUpdateStartedAt: (iso: string) => void;
   onOpenDetail: (bookId: string) => void;
   onToggleNextStatus: () => void;
   onFinish: () => void;
@@ -22,7 +24,7 @@ interface Props {
 }
 
 export function HomeView({
-  state, current, next, onUpdatePage, onOpenDetail, onToggleNextStatus, onFinish, onAbandon, onReplaceCurrent, onReplaceNext,
+  state, current, next, onUpdatePage, onUpdateStartedAt, onOpenDetail, onToggleNextStatus, onFinish, onAbandon, onReplaceCurrent, onReplaceNext,
 }: Props) {
   const page = state.current?.page ?? 0;
   const total = current.pages;
@@ -56,6 +58,10 @@ export function HomeView({
 
   const finishedCount = state.history.filter((h) => h.outcome === 'finished').length;
   const abandonedCount = state.history.filter((h) => h.outcome === 'abandoned').length;
+  const startedAt = state.current?.startedAt ?? null;
+  const todayYmd = toLocalDateInput(new Date().toISOString());
+  const startedYmd = toLocalDateInput(startedAt);
+  const daysElapsed = readingDays(startedAt, new Date().toISOString());
 
   return (
     <div className="view">
@@ -70,6 +76,31 @@ export function HomeView({
         </div>
 
         <article className="reading-sheet">
+          {startedAt && (
+            <div className="reading-sheet__bar">
+              <span className="start-date-label">
+                <IconCalendar size={13} />
+                <span>
+                  Empezado el <strong>{formatDate(startedAt)}</strong>
+                  {daysElapsed !== null && daysElapsed > 0 ? ` · ${daysElapsed === 1 ? '1 día' : `${daysElapsed} días`}` : ''}
+                </span>
+              </span>
+              <label className="date-edit-pill">
+                <span>Cambiar fecha</span>
+                <input
+                  type="date"
+                  value={startedYmd}
+                  max={todayYmd}
+                  aria-label="Cambiar fecha de inicio"
+                  onChange={(e) => {
+                    const iso = fromLocalDateInput(e.target.value);
+                    if (iso) onUpdateStartedAt(iso);
+                  }}
+                />
+              </label>
+            </div>
+          )}
+
           <div className="reading-sheet__book">
             <button
               className="book-card__cover-btn"
