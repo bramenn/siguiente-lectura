@@ -84,3 +84,13 @@ El APK de depuración queda en `android/app/build/outputs/apk/debug/app-debug.ap
 - `npm test` ejecuta las pruebas del motor (reglas, bilogías, ascensos tras terminar/abandonar) y del catálogo real (300 sorteos válidos en ambos modos).
 - `scripts/overrides.json` contiene las obras bloqueadas/permitidas tras la revisión manual y `scripts/duologies.json` define las bilogías.
 - Las sinopsis provienen de las descripciones de Open Library; las que estaban en otro idioma se tradujeron automáticamente al español. Algunas pueden tener errores propios de la fuente o de la traducción automática.
+
+## Idea para otro proyecto (futuro): Pokédex de libros físicos
+
+Concepto para una app separada inspirada en Pokémon, pero basada en libros encontrados en el mundo físico y **sin ubicación/GPS**:
+
+- **Avistamientos y capturas:** cada usuario registra los libros físicos que encuentra en la vida real (en librerías, ferias de usados, bibliotecas o estanterías) escaneando el ISBN y/o subiendo una foto real del ejemplar. Se distingue entre *avistado* (encontrado en físico) y *capturado/leído*.
+- **Sin mapa ni geolocalización:** se preserva la privacidad y el foco queda en el descubrimiento personal, no en un mapa de tiendas.
+- **Rareza orgánica:** la rareza surge de cuántas personas han encontrado ese libro en físico (común, poco común, raro) y de variantes por edición (ediciones antiguas, tapa dura, descatalogados o editoriales independientes como equivalentes a versiones «shiny»).
+- **Catálogo comunitario real:** quienes suben ejemplares construyen un catálogo vivo con ediciones, páginas y portadas reales, con sello de «primer descubridor» para el primero en registrar un título.
+- **Progresión tranquila:** colección por géneros, autores o países, sin ruido de red social tradicional.
